@@ -1,4 +1,4 @@
-/* Kasane WebUI 全局样式与设计令牌定义（基于 Inverted-World 配色）。 */
+/* Kasane WebUI 全局样式与设计令牌定义。 */
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -58,7 +58,7 @@
     "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Consolas, ui-monospace, monospace;
 }
 
-/* Inverted-World 亮色主题 */
+/* 亮色主题 */
 :root {
   color-scheme: light;
   --radius: 0.625rem;
@@ -107,7 +107,7 @@
   --ks-shadow-xl: 0 8px 18px rgb(55 50 60 / 0.08), 0 28px 56px -16px rgb(55 50 60 / 0.24);
 }
 
-/* Inverted-World 暗色主题（默认） */
+/* 暗色主题（默认） */
 :root.dark {
   color-scheme: dark;
   --brand: #838adf;

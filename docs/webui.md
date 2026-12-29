@@ -1,7 +1,7 @@
 # WebUI
 默认仅回环。密码使用 Argon2，登录窗口每分钟 6 次，会话一小时，HttpOnly、SameSite=Strict 与 X-CSRF-Token。`kasane admin reset-password` 重置密码；若配置环境密码，应同时更改环境。不要直接暴露管理台。
 
-界面内置于单一 Rust 二进制（源码位于 `frontend/`，由 Vite + React + TypeScript 构建为单文件 `webui/index.html`）。默认使用暗色主题（Inverted-World 配色），支持亮暗色过渡切换、中英文切换、可折叠/可缩放侧栏、移动端抽屉导航及 `Cmd+K` 快速跳转。
+界面内置于单一 Rust 二进制（源码位于 `frontend/`，由 Vite + React + TypeScript 构建为单文件 `webui/index.html`）。默认使用暗色主题，支持亮暗色过渡切换、中英文切换、可折叠/可缩放侧栏、移动端抽屉导航及 `Cmd+K` 快速跳转。
 
 ## 功能概览
 

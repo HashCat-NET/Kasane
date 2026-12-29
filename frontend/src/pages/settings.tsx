@@ -654,7 +654,7 @@ export function SettingsPage() {
               <div>
                 <p className="text-[13px] font-medium text-foreground">{tr("界面主题", "Theme")}</p>
                 <p className="text-xs text-muted-foreground">
-                  {tr("默认使用 Inverted-World 暗色配色", "Defaults to Inverted-World dark palette")}
+                  {tr("默认使用暗色配色", "Defaults to dark palette")}
                 </p>
               </div>
               <SegmentedControl
