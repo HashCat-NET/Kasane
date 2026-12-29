@@ -1,0 +1,136 @@
+# 初次运行仅开启本机管理台。所有配置（含密钥）均直接写在 config.toml 中，请保持文件权限为 0600。
+[server]
+log_level = "info"
+json = false
+# log_dir = "data/logs"
+[database]
+path = "data/kasane.db"
+busy_timeout_ms = 5000
+[identity]
+mode = "optional"
+verification = "qq_email"
+allow_group_binding = true
+virtual_id_length = 12
+group_id_length = 12
+protected_qq = []
+reserved_ids = []
+whitelist = []
+[identity.commands]
+bind = "/bind"
+verify = "/bindcode"
+unbind = "/unbind"
+rebind = "/rebind"
+status = "/mybind"
+help = "/bindhelp"
+link = "/link"
+[identity.prompt]
+enabled = true
+cooldown_seconds = 60
+message = "使用本 Bot 前需要绑定 QQ 账号。请私聊 Bot 发送 /bind <QQ号> 完成绑定。"
+# 绑定/认证/邮件/命令错误回复模板（均支持热重载，省略单字段时使用默认值）
+[identity.messages]
+bound_unverified = "已绑定（未经验证）"
+smtp_unconfigured = "管理员尚未配置 SMTP，无法邮件认证。"
+admin_submitted = "已提交管理员审核"
+email_send_failed = "SMTP 发送失败，请稍后重试"
+code_sent = "验证码已发送至 {email}，请在 {expires} 秒内使用 {verify_cmd} <验证码> 完成绑定。"
+verify_success = "验证成功！如需在群聊中使用同一身份，请先私聊发送 {link_cmd} 获取一次性口令，再到目标群发送 {link_cmd} <口令>。"
+link_token = "仅在目标群中向本 Bot 发送 {link_cmd} {token}，120 秒有效。请勿转发。"
+link_success = "身份已关联"
+binding_disabled = "绑定功能已关闭"
+private_only = "请私聊 Bot 操作，不要在群内发送账号或验证码。"
+status_text = "虚拟 ID：{vid}，绑定：{qq}，认证：{method}"
+unbind_confirm = "请发送 {unbind_cmd} confirm 确认解绑"
+unbind_success = "已解绑"
+rebind_confirm = "请发送 {rebind_cmd} <新QQ号> confirm"
+help_text = "{bind_cmd} <QQ号> · {verify_cmd} <验证码> · {status_cmd} · {unbind_cmd} · {rebind_cmd} <新QQ号> confirm · {link_cmd}"
+email_subject = "[Kasane] QQ 账号绑定验证码"
+email_body = "验证码：{code}，有效期 {expires} 秒。如非本人操作，请忽略，切勿转发。"
+err_invalid = "参数或数据格式错误"
+err_missing = "未找到对应场景的身份或消息"
+err_conflict = "身份冲突或绑定状态不匹配"
+err_denied = "权限不足"
+err_expired = "上下文已失效或可用次数已耗尽"
+err_rate = "请求过于频繁"
+err_internal = "内部处理失败"
+[verification]
+code_length = 6
+expire_seconds = 300
+resend_interval_seconds = 60
+max_attempts = 5
+max_per_user_per_hour = 5
+max_per_email_per_hour = 5
+global_per_hour = 100
+[smtp]
+enabled = false
+host = "smtp.qq.com"
+port = 465
+username = ""
+password = ""
+from = ""
+[message]
+format = "array"
+mention = "strip"
+unsupported = "reject"
+context_ttl_seconds = 300
+max_replies = 5
+message_cache_ttl_seconds = 86400
+record_content = false
+[media]
+max_download_bytes = 5000000
+download_timeout_seconds = 30
+compress_enabled = false
+compress_threshold_bytes = 2000000
+compress_level = 2
+[webui]
+enabled = true
+listen = "127.0.0.1:7900"
+password = ""
+[[bots]]
+id = "hashcat"
+enabled = false
+app_id = "YOUR_APP_ID"
+app_secret = ""
+self_id = 100000001
+transport = "webhook"
+# mode = "required"
+# group_modes = { "123456789012" = "required" }
+# groups = { "GROUP_OPENID" = 12345678 }
+[bots.webhook]
+listen = "127.0.0.1:7901"
+path = "/qq/webhook/hashcat"
+[[bots.backends]]
+id = "nonebot"
+enabled = true
+type = "ws_reverse"
+url = "ws://127.0.0.1:8080/onebot/v11/ws"
+access_token = ""
+reconnect_interval_ms = 3000
+heartbeat_interval_ms = 15000
+[[bots.backends]]
+id = "astrbot"
+enabled = false
+type = "ws_reverse"
+url = "ws://127.0.0.1:6199/ws"
+access_token = ""
+[[bots.backends]]
+id = "forward"
+enabled = false
+type = "ws"
+listen = "127.0.0.1:7902"
+path = "/ws"
+access_token = ""
+[[bots.backends]]
+id = "http"
+enabled = false
+type = "http"
+listen = "127.0.0.1:7903"
+access_token = ""
+[[bots.backends]]
+id = "post"
+enabled = false
+type = "http_post"
+url = "http://127.0.0.1:8081/"
+secret = ""
+allow_manage = false
+verified_only = true

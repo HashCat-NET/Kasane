@@ -1,0 +1,264 @@
+/* Kasane WebUI 全局样式与设计令牌定义（基于 Inverted-World 配色）。 */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-rail: var(--rail);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-light: var(--brand-light);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-strong: var(--brand-strong);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-strong: var(--success-strong);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-strong: var(--warning-strong);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-code-bg: var(--code-bg);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-xs: var(--ks-shadow-xs);
+  --shadow-sm: var(--ks-shadow-sm);
+  --shadow-md: var(--ks-shadow-md);
+  --shadow-lg: var(--ks-shadow-lg);
+  --shadow-xl: var(--ks-shadow-xl);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme {
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC",
+    "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Consolas, ui-monospace, monospace;
+}
+
+/* Inverted-World 亮色主题 */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --brand: #838adf;
+  --brand-light: #89a2e2;
+  --brand-dark: #696ed4;
+  --brand-foreground: #fefefe;
+  --brand-soft: #f0eff9;
+  --brand-strong: #555cb4;
+
+  --background: #fbf9f6;
+  --rail: #f5f0eb;
+  --card: #fffefe;
+  --card-foreground: #37323c;
+  --popover: #fffefe;
+  --popover-foreground: #37323c;
+  --foreground: #37323c;
+  --secondary: #f5f0eb;
+  --secondary-foreground: #625b65;
+  --muted: #f5f0eb;
+  --muted-foreground: #746d77;
+  --accent: #f0eff9;
+  --accent-hover: #e6e5f5;
+  --accent-foreground: #555cb4;
+
+  --success: #257550;
+  --success-soft: #eaf6f0;
+  --success-strong: #1e6142;
+  --warning: #b06e0d;
+  --warning-soft: #fdf4e4;
+  --warning-strong: #8d5506;
+  --destructive: #c43652;
+  --destructive-soft: #fcecef;
+  --destructive-strong: #a0243d;
+
+  --border: #e8ded5;
+  --border-strong: #d5c7bb;
+  --input: #dfd3c8;
+  --ring: rgb(131 138 223 / 0.36);
+  --code-bg: #f4efe9;
+
+  --ks-shadow-xs: 0 1px 2px rgb(55 50 60 / 0.05);
+  --ks-shadow-sm: 0 1px 2px rgb(55 50 60 / 0.06), 0 3px 8px -3px rgb(55 50 60 / 0.08);
+  --ks-shadow-md: 0 2px 4px rgb(55 50 60 / 0.06), 0 8px 20px -6px rgb(55 50 60 / 0.12);
+  --ks-shadow-lg: 0 4px 10px rgb(55 50 60 / 0.06), 0 18px 36px -12px rgb(55 50 60 / 0.18);
+  --ks-shadow-xl: 0 8px 18px rgb(55 50 60 / 0.08), 0 28px 56px -16px rgb(55 50 60 / 0.24);
+}
+
+/* Inverted-World 暗色主题（默认） */
+:root.dark {
+  color-scheme: dark;
+  --brand: #838adf;
+  --brand-light: #89a2e2;
+  --brand-dark: #696ed4;
+  --brand-foreground: #11111c;
+  --brand-soft: #292942;
+  --brand-strong: #aeb6ff;
+
+  --background: #11111c;
+  --rail: #161524;
+  --card: #1f1e33;
+  --card-foreground: #ededf4;
+  --popover: #24233b;
+  --popover-foreground: #ededf4;
+  --foreground: #ededf4;
+  --secondary: #292942;
+  --secondary-foreground: #b9b7ca;
+  --muted: #1b1a2c;
+  --muted-foreground: #a2a0b5;
+  --accent: #292942;
+  --accent-hover: #343455;
+  --accent-foreground: #89a2e2;
+
+  --success: #5cc490;
+  --success-soft: rgb(92 196 144 / 0.13);
+  --success-strong: #8ed6ae;
+  --warning: #e0af66;
+  --warning-soft: rgb(224 175 102 / 0.13);
+  --warning-strong: #f0c988;
+  --destructive: #e57c8a;
+  --destructive-soft: rgb(229 124 138 / 0.14);
+  --destructive-strong: #f3a1ab;
+
+  --border: rgb(255 255 255 / 0.09);
+  --border-strong: rgb(255 255 255 / 0.17);
+  --input: rgb(255 255 255 / 0.13);
+  --ring: rgb(137 162 226 / 0.42);
+  --code-bg: #151421;
+
+  --ks-shadow-xs: 0 1px 2px rgb(5 5 12 / 0.35);
+  --ks-shadow-sm:
+    inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(5 5 12 / 0.4),
+    0 4px 10px -3px rgb(5 5 12 / 0.48);
+  --ks-shadow-md:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 4px rgb(5 5 12 / 0.42),
+    0 10px 24px -8px rgb(5 5 12 / 0.56);
+  --ks-shadow-lg:
+    inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 8px rgb(5 5 12 / 0.45),
+    0 20px 42px -12px rgb(5 5 12 / 0.68);
+  --ks-shadow-xl:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 6px 12px rgb(5 5 12 / 0.5),
+    0 32px 64px -16px rgb(5 5 12 / 0.78);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    min-height: 100dvh;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--brand) 28%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-light);
+    outline-offset: 2px;
+  }
+
+  html {
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2.5px solid transparent;
+    border-radius: 999px;
+    background-color: var(--border-strong);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* View Transition 主题圆形扩散动画 */
+::view-transition,
+::view-transition-group(root),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes kasane-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--ks-reveal-x, 50%) var(--ks-reveal-y, 50%));
+  }
+  to {
+    clip-path: circle(
+      var(--ks-reveal-radius, 150vmax) at var(--ks-reveal-x, 50%) var(--ks-reveal-y, 50%)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) {
+    animation: kasane-theme-reveal var(--ks-reveal-duration, 460ms) var(--ease-settle) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

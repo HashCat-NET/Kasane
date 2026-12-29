@@ -1,0 +1,16 @@
+CREATE TABLE meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+CREATE TABLE claims(app TEXT,n INTEGER,kind TEXT,owner INTEGER,PRIMARY KEY(app,n));
+CREATE TABLE people(id INTEGER PRIMARY KEY AUTOINCREMENT,app TEXT NOT NULL,vid INTEGER NOT NULL,qq INTEGER,method TEXT DEFAULT 'none',verified INTEGER DEFAULT 0,created INTEGER DEFAULT(unixepoch()),updated INTEGER DEFAULT(unixepoch()),prompt INTEGER DEFAULT 0,merged INTEGER REFERENCES people,UNIQUE(app,vid),UNIQUE(app,qq));
+CREATE TABLE external(app TEXT,kind TEXT,room TEXT,ext TEXT,uid INTEGER REFERENCES people,seen INTEGER DEFAULT(unixepoch()),PRIMARY KEY(app,kind,room,ext),UNIQUE(app,kind,room,uid));
+CREATE TABLE rooms(app TEXT,ext TEXT,gid INTEGER,seen INTEGER DEFAULT(unixepoch()),PRIMARY KEY(app,ext),UNIQUE(app,gid));
+CREATE TABLE pending(uid INTEGER PRIMARY KEY REFERENCES people,qq INTEGER,op TEXT,hash TEXT,expires INTEGER,tries INTEGER DEFAULT 0,ready INTEGER DEFAULT 0);
+CREATE TABLE sends(uid INTEGER,qq INTEGER,t INTEGER DEFAULT(unixepoch()));
+CREATE INDEX send_time ON sends(t);
+CREATE TABLE links(hash TEXT PRIMARY KEY,uid INTEGER UNIQUE,expires INTEGER);
+CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id BETWEEN 1 AND 2147483647),app TEXT,room TEXT,gid INTEGER,mid TEXT,event TEXT,uid INTEGER,dir TEXT,body TEXT,t INTEGER DEFAULT(unixepoch()),seq INTEGER DEFAULT 0,deleted INTEGER DEFAULT 0,UNIQUE(app,gid,room,mid));
+CREATE INDEX conversation ON messages(app,gid,room,dir,id);
+CREATE TABLE dedup(app TEXT,k TEXT,t INTEGER DEFAULT(unixepoch()),PRIMARY KEY(app,k));
+CREATE TABLE media(k TEXT PRIMARY KEY,info TEXT,expires INTEGER);
+CREATE TABLE audit(id INTEGER PRIMARY KEY,action TEXT,uid INTEGER,ts INTEGER DEFAULT(unixepoch()));
+CREATE TABLE deliveries(mid INTEGER REFERENCES messages ON DELETE CASCADE,backend TEXT,PRIMARY KEY(mid,backend));
+CREATE TABLE profiles(uid INTEGER,room TEXT,name TEXT,role TEXT,PRIMARY KEY(uid,room));

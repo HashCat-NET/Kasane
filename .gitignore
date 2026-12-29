@@ -1,0 +1,12 @@
+target/
+data/
+config.toml
+.env
+*.db*
+dist/
+node_modules/
+
+*.backup
+config.*.tmp
+.DS_Store
+*.admin
