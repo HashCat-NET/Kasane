@@ -659,17 +659,6 @@ export function BackendsPage() {
                 }
                 value={draft.url}
                 onChange={(v) => setDraft((d) => ({ ...d, url: v }))}
-                description={
-                  editing?.meta.url_redacted
-                    ? tr(
-                        "原地址含私有查询参数或自定义头部，已脱敏。留空则保持原地址。",
-                        "Original URL is redacted. Leave empty to keep it unchanged.",
-                      )
-                    : tr(
-                        "安全限制：为防凭据泄露，带凭据的已有连接禁止直接更改主机或协议。",
-                        "Security: changing host/scheme on credentialed backends requires editing config.toml.",
-                      )
-                }
               />
             </div>
           ) : (

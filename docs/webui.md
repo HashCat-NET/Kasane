@@ -15,4 +15,4 @@
 
 设置页提供 13 个分区编辑启动时 `--config` 指定的文件（包括自定义绑定/验证/邮件/命令错误提示文案）。保存需二次确认，服务执行乐观锁 `revision` 校验、合法性校验并在同目录写入私有备份（`0600`），随后原子替换并保留注释与未编辑项。除数据库路径/锁超时（`database.*`）、日志格式与输出目录（`server.json` / `server.log_dir`）和 WebUI 监听地址（`webui.enabled` / `webui.listen`）仍需重启外，其余配置（身份、命令、提示与回复文案、验证码、SMTP、消息协议、媒体限制、`server.log_level`、`webui.password`、Bot 与后端增删改启停、群级策略）保存后均即时热重载生效。未变更的 Bot 与后端连接保持不断线。
 
-AppSecret、OneBot Token、SMTP 密码、管理员密码均直接保存在 `config.toml` 中（保持 `0600` 权限，不再读取 `.env` 文件；若显式配置 `*_env` 字段，仅读取 shell 环境变量）。WebUI 仅以只写式密码框更新且永不回显明文（留空保留原值）。监听地址及自定义请求头部仍在本地 `config.toml` 编辑；仅允许修改无凭据且安全的地址字段，禁止通过修改连接地址把现有凭据转发至其他主机或协议。
+AppSecret、OneBot Token、SMTP 密码、管理员密码均直接保存在 `config.toml` 中（保持 `0600` 权限，不再读取 `.env` 文件；若显式配置 `*_env` 字段，仅读取 shell 环境变量）。WebUI 仅以只写式密码框更新且永不回显明文（留空保留原值）。监听地址及自定义请求头部仍在本地 `config.toml` 编辑。

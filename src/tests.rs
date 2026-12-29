@@ -825,17 +825,18 @@ async fn config_editor_redaction_and_validation() {
         .await
         .unwrap();
     for secret in [
-        "hidden_value",
         "private@example.invalid",
         "KASANE_QQ_SECRET",
         "KASANE_NONEBOT_TOKEN",
     ] {
         assert!(!read.to_string().contains(secret))
     }
+    // URL 不再脱敏，原样回显
+    assert!(read.to_string().contains("hidden_value"));
     for changes in [
         json!({"bots.0":{"app_secret_env":"PATH"}}),
         json!({"identity":{"virtual_id_length":1}}),
-        json!({"bots.0.backends.1":{"url":"ws://other.invalid/ws"}}),
+        json!({"bots.0.backends.1":{"url":"not-a-valid-url"}}),
         json!({"identity":{"mode":"required"}}),
     ] {
         let res=editor.request(s,&[],&json!({"op":"config_save","confirm":true,"revision":read["revision"],"changes":changes})).await.unwrap();
@@ -946,7 +947,8 @@ async fn config_editor_bot_backend_and_group_modes() {
     assert!(with_token["error"].is_null(), "{with_token}");
     rev = with_token["revision"].as_str().unwrap().to_string();
 
-    let blocked = editor
+    // 允许在管理台直接修改后端主机或协议（即使已配置凭据）
+    let updated_url = editor
         .request(
             s,
             &[],
@@ -957,12 +959,17 @@ async fn config_editor_bot_backend_and_group_modes() {
                 "bot_index": 0,
                 "backend_index": 0,
                 "backend_id": "nonebot",
-                "backend": { "url": "ws://evil.invalid:8080/onebot/v11/ws" }
+                "backend": { "url": "ws://127.0.0.1:8090/onebot/v11/ws" }
             }),
         )
         .await
         .unwrap();
-    assert!(blocked["error"].is_string(), "{blocked}");
+    assert!(updated_url["error"].is_null(), "{updated_url}");
+    rev = updated_url["revision"].as_str().unwrap().to_string();
+    assert_eq!(
+        updated_url["meta"]["bots"][0]["backends"][0]["url"],
+        "ws://127.0.0.1:8090/onebot/v11/ws"
+    );
 
     // 群级策略写入与恢复继承
     let gm = editor
@@ -1134,8 +1141,8 @@ async fn inline_secrets_write_only_and_redacted() {
         assert!(!again.to_string().contains(secret));
     }
 
-    // 已有直连 token 的后端同样禁止直接改 host
-    let blocked = editor
+    // 已有直连 token 的后端允许修改 host/scheme 及内嵌凭据 URL
+    let changed = editor
         .request(
             s,
             &[],
@@ -1146,7 +1153,24 @@ async fn inline_secrets_write_only_and_redacted() {
                 "bot_index": 0,
                 "backend_index": 0,
                 "backend_id": "nonebot",
-                "backend": { "url": "ws://evil.invalid:8080/onebot/v11/ws" }
+                "backend": { "url": "wss://user:pass@127.0.0.1:9443/onebot/v11/ws?k=v" }
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(changed["error"].is_null(), "{changed}");
+    let blocked = editor
+        .request(
+            s,
+            &[],
+            &json!({
+                "op": "backend_update",
+                "confirm": true,
+                "revision": changed["revision"],
+                "bot_index": 0,
+                "backend_index": 0,
+                "backend_id": "nonebot",
+                "backend": { "url": "http://127.0.0.1:8080/bad-scheme" }
             }),
         )
         .await

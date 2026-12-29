@@ -1,6 +1,6 @@
 // 管理员登录页面组件，提供密码提交、错误提示及登录前语言/主题切换入口。
 import { motion, useReducedMotion } from "motion/react";
-import { KeyRound, Languages, Lock, Moon, Sun } from "lucide-react";
+import { KeyRound, Languages, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { loginRequest } from "@/lib/api";
 import { formatError } from "@/lib/i18n";
@@ -124,16 +124,6 @@ export function LoginScreen() {
               {busy ? tr("正在验证…", "Signing in…") : tr("登录控制台", "Sign in")}
             </Button>
           </form>
-
-          <div className="flex items-center gap-2 border-t border-border bg-muted/45 px-6 py-3 text-[11.5px] leading-4.5 text-muted-foreground">
-            <Lock className="size-3.5 shrink-0 text-brand-strong" aria-hidden="true" />
-            <span>
-              {tr(
-                "Argon2 校验 · HttpOnly Cookie 会话 · CSRF 令牌仅驻内存",
-                "Argon2 auth · HttpOnly session cookie · In-memory CSRF token",
-              )}
-            </span>
-          </div>
         </div>
       </motion.div>
     </main>

@@ -1720,7 +1720,7 @@ export function SettingsPage() {
                 ]}
               />
               <FieldFrame
-                label={tr("更新管理台密码（只写，至少 12 位）", "Update WebUI password (write-only, min 12 chars)")}
+                label={tr("更新管理台密码（只写）", "Update WebUI password (write-only)")}
                 live
                 dirty={Boolean(writeOnly.webui_password.trim())}
                 resetLabel={defLbl}
@@ -1733,7 +1733,7 @@ export function SettingsPage() {
               >
                 <PasswordInput
                   autoComplete="new-password"
-                  placeholder={tr("留空保留原值（至少 12 字符）", "Leave blank to keep (min 12 chars)")}
+                  placeholder={tr("留空保留原值", "Leave blank to keep")}
                   value={writeOnly.webui_password}
                   onChange={(v) => setWriteOnly((w) => ({ ...w, webui_password: v }))}
                 />

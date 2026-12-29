@@ -1,25 +1,10 @@
-//! 媒体下载、安全校验、PNG 无损压缩与 QQ 富媒体上传模块。
+//! 媒体下载、PNG 无损压缩与 QQ 富媒体上传模块。
 //!
-//! SECURITY: 外部 URL 仅允许公网 IPv4 地址并固定解析结果（DNS Pinning），禁用代理与重定向以防范 SSRF。
-//! 支持对超过阈值的 PNG 图片在阻塞线程池执行 `oxipng` 无损压缩后再提交至 QQ `/files` 接口。
+//! 支持从 HTTP(S)（含内网、IPv6、代理及重定向）或 `base64://` 获取媒体，
+//! 并对超过阈值的 PNG 图片在阻塞线程池执行 `oxipng` 无损压缩后再提交至 QQ `/files` 接口。
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use std::net::IpAddr;
 
-/// 判断 IP 地址是否为允许访问的公网 IPv4 地址（排除私网、回环、链路本地、保留与组播段）。
-fn public(ip: IpAddr) -> bool {
-    let IpAddr::V4(v) = ip else { return false };
-    let [a, b, c, _] = v.octets();
-    !v.is_private()
-        && !v.is_loopback()
-        && !v.is_link_local()
-        && !v.is_documentation()
-        && a != 0
-        && a < 224
-        && !(a == 100 && (64..=127).contains(&b))
-        && !(a == 198 && (18..=19).contains(&b))
-        && !(a == 192 && (b == 0 || b == 88 && c == 99))
-}
 /// 从 `base64://` 或 HTTP(S) URL 读取媒体字节流，并在失败时写入细粒度的 `reason` 标识。
 ///
 /// `limit` 为允许读取的最大原始字节数；`base64://` 文本长度上限按 `limit * 4 / 3 + 4` 预检。
@@ -43,42 +28,14 @@ async fn fetch(url: &str, limit: usize, reason: &mut &'static str) -> Result<Vec
         *reason = "bad_url";
         Fault::Invalid
     })?;
-    if !matches!(u.scheme(), "https" | "http") || !u.username().is_empty() || u.password().is_some()
-    {
+    if !matches!(u.scheme(), "https" | "http") {
         *reason = "url_denied";
         bail!(Fault::Denied);
     }
-    let host = u.host_str().ok_or_else(|| {
-        *reason = "bad_url";
-        Fault::Invalid
+    let mut r = reqwest::Client::new().get(u).send().await.map_err(|_| {
+        *reason = "network_error";
+        Fault::Network
     })?;
-    let port = u.port_or_known_default().ok_or_else(|| {
-        *reason = "bad_url";
-        Fault::Invalid
-    })?;
-    let addrs: Vec<_> = tokio::net::lookup_host((host, port))
-        .await
-        .inspect_err(|_| {
-            *reason = "dns_error";
-        })?
-        .filter(|s| s.is_ipv4())
-        .collect();
-    if addrs.is_empty() || !addrs.iter().all(|x| public(x.ip())) {
-        *reason = "private_ip";
-        bail!(Fault::Denied);
-    }
-    let mut r = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .resolve_to_addrs(host, &addrs)
-        .build()?
-        .get(u)
-        .send()
-        .await
-        .map_err(|_| {
-            *reason = "network_error";
-            Fault::Network
-        })?;
     if !r.status().is_success() {
         *reason = "bad_status";
         bail!(Fault::Invalid);
@@ -108,10 +65,6 @@ fn normalize_avatar_url(raw: &str) -> Result<String> {
         trimmed.to_string()
     };
     let mut u = reqwest::Url::parse(&candidate).map_err(|_| Fault::Invalid)?;
-    ensure!(
-        u.username().is_empty() && u.password().is_none(),
-        Fault::Denied
-    );
     match u.scheme() {
         "https" => Ok(u.to_string()),
         // QQ /users/@me 实际返回 http://thirdqq.qlogo.cn/...，自动升级到 HTTPS 下载
@@ -181,7 +134,10 @@ impl Bridge {
         // 2. 通过文件魔数校验真实 MIME 类型，防止扩展名或响应头伪造。
         let mime = infer::get(&bytes).map(|t| t.mime_type()).unwrap_or("");
         let mime_ok = match kind {
-            1 => matches!(mime, "image/png" | "image/jpeg"),
+            1 => matches!(
+                mime,
+                "image/png" | "image/jpeg" | "image/webp" | "image/gif"
+            ),
             2 => mime == "video/mp4",
             3 => mime.starts_with("audio/") || bytes.starts_with(b"#!SILK"),
             4 => !mime.is_empty(),
@@ -304,15 +260,6 @@ impl Bridge {
 }
 #[test]
 fn addresses() {
-    for s in [
-        "127.0.0.1",
-        "169.254.169.254",
-        "10.0.0.1",
-        "::1",
-        "100.100.100.200",
-    ] {
-        assert!(!public(s.parse().unwrap()))
-    }
     assert_eq!(
         normalize_avatar_url("http://thirdqq.qlogo.cn/g?b=oidb").unwrap(),
         "https://thirdqq.qlogo.cn/g?b=oidb"
@@ -322,7 +269,6 @@ fn addresses() {
         "https://thirdqq.qlogo.cn/g?b=oidb"
     );
     assert!(normalize_avatar_url("file:///etc/passwd").is_err());
-    assert!(normalize_avatar_url("https://user:pass@thirdqq.qlogo.cn/g").is_err());
 }
 
 #[tokio::test]

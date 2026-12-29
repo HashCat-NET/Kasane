@@ -22,11 +22,11 @@ use std::{
 };
 use tokio::sync::Mutex;
 
-/// 计算明文密码的 Argon2 摘要并写入 `meta.password`（至少 12 字符）。
+/// 计算明文密码的 Argon2 摘要并写入 `meta.password`（不可为空）。
 ///
 /// NOTE: 旧会话记录的 `rev` 字段绑定原摘要，写入新摘要后全部既有会话自动失效。
 pub async fn set_password_value(s: &Store, plain: &str) -> Result<()> {
-    ensure!(plain.len() >= 12, "管理密码至少 12 字符");
+    ensure!(!plain.is_empty(), "管理密码不能为空");
     let value = plain.to_string();
     let hash = tokio::task::spawn_blocking(move || {
         let salt =
@@ -61,7 +61,7 @@ pub async fn password(s: &Store, reset: bool) -> Result<()> {
         return Ok(());
     }
     let value = from_cfg.clone().unwrap_or_else(random);
-    ensure!(value.len() >= 12, "管理密码至少 12 字符");
+    ensure!(!value.is_empty(), "管理密码不能为空");
     if from_cfg.is_none() {
         use tokio::io::AsyncWriteExt;
         let name = format!("{}.{}.admin", cfg.database.path, &random()[..8]);

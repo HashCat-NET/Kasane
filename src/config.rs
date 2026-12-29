@@ -530,12 +530,6 @@ impl Config {
         };
         if self.webui.enabled {
             listen(&self.webui.listen)?;
-            if !self.webui.password.is_empty() {
-                ensure!(
-                    self.webui.password.len() >= 12,
-                    "webui.password 至少 12 字符"
-                );
-            }
         }
         let mode = |x: &str| -> Result<()> {
             ensure!(

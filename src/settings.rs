@@ -1,8 +1,8 @@
 //! WebUI 配置文件读写与热重载事务模块。
 //!
 //! 使用 `toml_edit` 原地编辑 `config.toml`，保留注释与未编辑字段，并支持 Bot/后端增删改与群策略覆写。
-//! SECURITY: 密钥、环境变量名、SMTP 账号、自定义头部及带凭据地址不进入前端快照；
-//! 保存时校验乐观锁 `revision`、创建 `0600` 备份后原子替换，并阻止将现有凭据重定向到其他主机或协议。
+//! SECURITY: 密钥、环境变量名、SMTP 账号与自定义头部不进入前端快照；
+//! 保存时校验乐观锁 `revision`、创建 `0600` 备份后原子替换。
 use super::*;
 use std::path::{Path, PathBuf};
 use tokio::{fs, io::AsyncWriteExt};
@@ -53,33 +53,15 @@ fn ensure_table<'a>(doc: &'a mut DocumentMut, key: &str) -> Result<&'a mut Table
     item.as_table_mut().ok_or_else(|| Fault::Invalid.into())
 }
 
-/// 判断连接 URL 是否不含凭据、查询参数和片段且路径位于标准白名单内（可安全回显与编辑）。
-fn is_safe_url(raw: &str) -> bool {
-    reqwest::Url::parse(raw).is_ok_and(|u| {
-        u.username().is_empty()
-            && u.password().is_none()
-            && u.query().is_none()
-            && u.fragment().is_none()
-            && matches!(u.path(), "/" | "/ws" | "/onebot/v11/ws" | "/onebot/v11/ws/")
-    })
-}
-
-/// 生成前端展示用的安全 URL 预览；若包含查询参数或非标准路径则仅回显 `scheme://host[:port]/…`。
+/// 返回前端展示与编辑使用的完整 URL（不再对路径、查询参数或内嵌凭据脱敏）。
 pub fn url_preview(raw: &str) -> (Option<String>, String, bool) {
     if raw.is_empty() {
         return (Some(String::new()), String::new(), false);
     }
-    let Ok(u) = reqwest::Url::parse(raw) else {
+    if reqwest::Url::parse(raw).is_err() {
         return (None, "invalid-url".into(), true);
-    };
-    let clean = is_safe_url(raw);
-    let host = u.host_str().unwrap_or("—");
-    let port = u.port().map(|p| format!(":{p}")).unwrap_or_default();
-    if clean {
-        (Some(raw.to_string()), raw.to_string(), false)
-    } else {
-        (None, format!("{}://{host}{port}/…", u.scheme()), true)
     }
+    (Some(raw.to_string()), raw.to_string(), false)
 }
 
 /// 校验环境变量名是否符合大写 ASCII、数字和下划线约定。
@@ -223,13 +205,11 @@ fn fields(c: &Config, doc: &mut DocumentMut) -> Value {
             json!({"mode":b.mode.as_deref().unwrap_or("inherit")}),
         );
         for (j, a) in b.backends.iter().enumerate() {
-            let mut keys = "enabled";
-            if matches!(a.r#type.as_str(), "ws_reverse" | "http_post")
-                && a.headers.is_empty()
-                && is_safe_url(&a.url)
-            {
-                keys = "enabled url";
-            }
+            let keys = if matches!(a.r#type.as_str(), "ws_reverse" | "http_post") {
+                "enabled url"
+            } else {
+                "enabled"
+            };
             let mut options = json!({
                 "allow_actions": a.allow_actions,
                 "allow_send": a.allow_send,
@@ -479,7 +459,7 @@ fn set_table_item(table: &mut Table, k: &str, mut item: Item) {
 
 /// 将整批字段修改应用到 `toml_edit` 文档，返回本次变更是否包含需重启项。
 ///
-/// SECURITY: 对只写式敏感字段留空时跳过（保持原值）；修改后端 URL 时强制保持原 scheme 与 host 不变。
+/// SECURITY: 对只写式敏感字段留空时跳过（保持原值）。
 fn apply(doc: &mut DocumentMut, groups: &Value, patch: &Value) -> Result<bool> {
     let updates = patch.as_object().ok_or(Fault::Invalid)?;
     ensure!(!updates.is_empty(), Fault::Invalid);
@@ -510,7 +490,6 @@ fn apply(doc: &mut DocumentMut, groups: &Value, patch: &Value) -> Result<bool> {
                     trimmed.parse::<lettre::message::Mailbox>()?;
                 }
                 if path == "webui" && k == "password" {
-                    ensure!(trimmed.len() >= 12, Fault::Invalid);
                     table.remove("password_env");
                     set_table_item(table, k, value(trimmed));
                     continue;
@@ -595,20 +574,7 @@ fn apply(doc: &mut DocumentMut, groups: &Value, patch: &Value) -> Result<bool> {
                         tracing_subscriber::EnvFilter::try_new(x)?;
                     }
                     if k == "url" {
-                        let u = reqwest::Url::parse(x)?;
-                        // 防止改地址时把原有后端凭据转发到另一个主机。
-                        let prev = reqwest::Url::parse(old.as_str().ok_or(Fault::Invalid)?)?;
-                        ensure!(
-                            prev.host() == u.host() && prev.scheme() == u.scheme(),
-                            Fault::Denied
-                        );
-                        ensure!(
-                            u.username().is_empty()
-                                && u.password().is_none()
-                                && u.query().is_none()
-                                && u.fragment().is_none(),
-                            Fault::Invalid
-                        )
+                        reqwest::Url::parse(x)?;
                     }
                     value(x.as_str())
                 }
@@ -906,29 +872,7 @@ fn fill_backend_fields(
                     },
                     Fault::Invalid
                 );
-                ensure!(
-                    u.username().is_empty()
-                        && u.password().is_none()
-                        && u.query().is_none()
-                        && u.fragment().is_none(),
-                    Fault::Invalid
-                );
-                // 防止修改连接地址把现有凭据转发到别的主机。
-                if let Some(old) = existing {
-                    let has_creds = !old.access_token.is_empty()
-                        || !old.secret.is_empty()
-                        || !old.access_token_env.is_empty()
-                        || !old.secret_env.is_empty()
-                        || !old.headers.is_empty()
-                        || !is_safe_url(&old.url);
-                    if has_creds && !old.url.is_empty() {
-                        let prev = reqwest::Url::parse(&old.url)?;
-                        ensure!(
-                            prev.host() == u.host() && prev.scheme() == u.scheme(),
-                            Fault::Denied
-                        );
-                    }
-                }
+                let _ = existing;
                 set_table_item(table, "url", value(trimmed));
             }
         }
@@ -1238,12 +1182,8 @@ impl Editor {
         let restart = match op {
             "config_save" => match apply(&mut doc, &groups, &req["changes"]) {
                 Ok(r) => r,
-                Err(e) => {
-                    return Ok(invalid(if matches!(fault(&e), Fault::Denied) {
-                        "安全限制：禁止将现有后端凭据重定向至其他主机或协议 / Denied: host or scheme change blocked"
-                    } else {
-                        "字段或取值无效 / Invalid field or value"
-                    }));
+                Err(_) => {
+                    return Ok(invalid("字段或取值无效 / Invalid field or value"));
                 }
             },
             "bot_create" => {
@@ -1277,12 +1217,7 @@ impl Editor {
             "backend_update" => {
                 audit_label = "web:backend_update";
                 if let Err(e) = apply_backend_update(&mut doc, &config, req) {
-                    let msg = e.to_string();
-                    return Ok(invalid(if matches!(fault(&e), Fault::Denied) {
-                        "安全限制：修改主机或协议请直接编辑配置文件并重新核对凭据 / Denied: changing host/scheme with credentials requires editing config file"
-                    } else {
-                        &msg
-                    }));
+                    return Ok(invalid(&e.to_string()));
                 }
                 false
             }
